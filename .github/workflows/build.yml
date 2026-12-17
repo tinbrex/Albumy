@@ -1,0 +1,86 @@
+name: Build albumy Android + iOS
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Prepare optional Android release signing
+        shell: bash
+        run: |
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            [[ -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]] || { echo "All Android signing secrets are required."; exit 1; }
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/albumy-release.jks"
+            echo "ALBUMY_KEYSTORE_PATH=$RUNNER_TEMP/albumy-release.jks" >> "$GITHUB_ENV"
+            echo "ALBUMY_SIGNING=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APK will be test-signed. Set a persistent Android keystore for reinstall/update compatibility."
+          fi
+      - name: Generate native templates and configure app
+        run: bash scripts/bootstrap.sh android
+      - name: Analyze and test
+        run: |
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Build release APK
+        run: flutter build apk --release --build-number="${{ github.run_number }}"
+      - name: Collect APK
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/albumy.apk
+          test -s dist/albumy.apk
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: albumy-android-apk
+          path: dist/albumy.apk
+          if-no-files-found: error
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate native templates and configure app
+        run: bash scripts/bootstrap.sh ios
+      - name: Build unsigned iPhone and iPad app
+        run: flutter build ios --release --no-codesign --build-number="${{ github.run_number }}"
+      - name: Verify bundle and package unsigned IPA
+        shell: bash
+        run: |
+          test -d build/ios/iphoneos/Runner.app
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist | grep -Fx com.tinbrex.albumy
+          /usr/libexec/PlistBuddy -c 'Print :NSPhotoLibraryUsageDescription' build/ios/iphoneos/Runner.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' build/ios/iphoneos/Runner.app/Info.plist
+          mkdir -p dist
+          staging="$(mktemp -d)"
+          mkdir -p "$staging/Payload"
+          cp -R build/ios/iphoneos/Runner.app "$staging/Payload/"
+          (cd "$staging" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/dist/albumy-unsigned.ipa" Payload)
+          rm -rf "$staging"
+          test -s dist/albumy-unsigned.ipa
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: albumy-ios-unsigned-ipa
+          path: dist/albumy-unsigned.ipa
+          if-no-files-found: error
