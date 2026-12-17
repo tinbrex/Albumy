@@ -1,0 +1,35 @@
+name: albumy
+description: 가족사진을 날짜, 장소, 구성원과 이야기로 정리하고 컴퓨터로 보관하는 앱
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ">=3.11.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.5+1
+  shared_preferences: ^2.5.6
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  image_picker: ^1.2.4
+  photo_manager: ^3.12.0
+  archive: ^4.7.1
+  share_plus: ^13.3.1
+  cross_file: ^0.3.5
+  uuid: ^4.5.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon.png
+  remove_alpha_ios: true
+  min_sdk_android: 24
