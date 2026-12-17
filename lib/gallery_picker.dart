@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 class GalleryPicker extends StatefulWidget {
@@ -33,7 +33,7 @@ class _GalleryPickerState extends State<GalleryPicker> {
   Future<void> _load() async {
     setState(() { loading = true; error = null; items.clear(); selected.clear(); album = null; page = 0; more = true; });
     try {
-      final state = await PhotoManager.requestPermissionExtend(permission: const PermissionRequestOption(
+      final state = await PhotoManager.requestPermissionExtend(requestOption: const PermissionRequestOption(
         androidPermission: AndroidPermission(type: RequestType.image, mediaLocation: false),
       ));
       if (!mounted) return;

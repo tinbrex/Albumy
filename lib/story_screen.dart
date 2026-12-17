@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'models.dart';
 import 'store.dart';
@@ -122,11 +122,10 @@ class _StoryEditorState extends State<StoryEditor> {
           Expanded(child: visible.isEmpty ? const Center(child: Text('스토리에 담을 사진을 선택해 주세요.'))
             : ReorderableListView.builder(padding: const EdgeInsets.symmetric(horizontal: 18),
               buildDefaultDragHandles: false,
-              itemCount: visible.length, onReorder: (oldIndex, newIndex) {
+              itemCount: visible.length, onReorderItem: (oldIndex, newIndex) {
                 if (saving) return;
                 setState(() {
                   final updated = [...visible];
-                  if (newIndex > oldIndex) newIndex--;
                   updated.insert(newIndex, updated.removeAt(oldIndex));
                   ids = updated;
                 });
